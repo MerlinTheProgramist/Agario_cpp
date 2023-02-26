@@ -1,0 +1,158 @@
+/*******************************************************************************************
+*
+*   raylib [shaders] example - Raymarching shapes generation
+*
+*   NOTE: This example requires raylib OpenGL 3.3 for shaders support and only #version 330
+*         is currently supported. OpenGL ES 2.0 platforms are not supported at the moment.
+*
+*   Example originally created with raylib 2.0, last time updated with raylib 4.2
+*
+*   Example licensed under an unmodified zlib/libpng license, which is an OSI-certified,
+*   BSD-like license that allows static linking with closed source software
+*
+*   Copyright (c) 2018-2023 Ramon Santamaria (@raysan5)
+*
+********************************************************************************************/
+
+#include "blob.h"
+#include "quadTree.h"
+
+#include <raylib.h>
+#include <RaylibOpOverloads.hpp>
+#include <raymath.h>
+#include <vector>
+#include <cstdlib>
+#include <algorithm>
+
+
+#if defined(PLATFORM_DESKTOP)
+    #define GLSL_VERSION            330
+#else   // PLATFORM_RPI, PLATFORM_ANDROID, PLATFORM_WEB -> Not supported at this moment
+    #define GLSL_VERSION            100
+#endif
+
+struct World{
+    int width=5000;
+    int height=5000;
+    QuadTree<5> tree = QuadTree<5>(nullptr, {0,0}, {(float)width,(float)height}, 10);
+
+    void insertBlob(Blob* blob)
+    {
+        tree.insert(blob);
+        std::cout << "blob"<< blob->position << std::endl;
+        
+    }
+
+    void debugDraw()
+    {
+        
+    }
+} world;
+
+
+//------------------------------------------------------------------------------------
+// Program main entry point
+//------------------------------------------------------------------------------------
+int main(void)
+{
+    // Initialization
+    //--------------------------------------------------------------------------------------
+    const int gridSpacing = 200;
+
+
+    Camera2D camera{Vector2{0,0},{0,0},0,1};
+    
+    SetConfigFlags(FLAG_WINDOW_RESIZABLE);
+    InitWindow(800, 650, "raylib [shaders] example - raymarching shapes");
+
+    Blob* player = new Blob({0,0}, 64, RED);
+    world.insertBlob(player);
+
+    for(int i=0;i<200;i++)
+        world.insertBlob(new Blob(
+            (Vector2){(float)(rand()%(world.width)-world.width/2.0f),
+            (float)(rand()%world.height)-world.height/2.0f},
+            20.0, 
+            GREEN));
+
+    SetTargetFPS(60);                       // Set our game to run at 60 frames-per-second
+    //--------------------------------------------------------------------------------------
+
+    // Main game loop
+    while (!WindowShouldClose())            // Detect window close button or ESC key
+    {
+        
+        int screenWidth = GetScreenWidth();
+        int screenHeight = GetScreenHeight();
+        
+        // Update
+        //----------------------------------------------------------------------------------
+        
+        Vector2 movDir = GetMousePosition() - (Vector2){screenWidth/2.0f, screenHeight/2.0f};
+        float movDist = Vector2Length(movDir);
+
+        player->moveDir((movDist>50)?(movDir/movDist):(Vector2){0,0});
+
+        world.tree.traverse([&](Blob* b){
+            if(player->eats(*b))
+            b->position=(Vector2){(float)(rand()%(world.width)-world.width/2.0f),(float)(rand()%world.height)-world.height/2.0f};
+        });
+        
+        const float newZoom = 64 / player->radius;
+        camera.zoom = Lerp(camera.zoom, newZoom, 0.1);
+
+        camera.target = player->position - (Vector2){screenWidth/2.0f,screenHeight/2.0f}*(1/camera.zoom);
+        
+        // Draw
+        //----------------------------------------------------------------------------------
+        BeginDrawing();
+
+            /*
+            // Drawing camera space grid
+            const float scaledWidth = screenWidth/camera.zoom;
+            const float scaledHeight = screenHeight/camera.zoom;
+            Vector2 gridOffset = (camera.target - (Vector2){scaledWidth/2.0f, scaledHeight/2.0f});
+            gridOffset.y = (int)gridOffset.y%gridSpacing;
+            gridOffset.x = (int)gridOffset.x%gridSpacing;
+
+            // vertical
+            for(float x=gridOffset.x;x<scaledWidth;x+=gridSpacing*camera.zoom)
+                DrawLineEx((Vector2){scaledWidth-x,0}, (Vector2){scaledWidth-x, scaledHeight}, 2, Color{0,0,0,10});
+            // horizontalw 
+            for(float y=gridOffset.y;y<scaledHeight; y+=gridSpacing*camera.zoom)
+                DrawLineEx((Vector2){0,scaledHeight-y}, (Vector2){scaledWidth, scaledHeight-y}, 2, Color{0,0,0,10});
+            */
+
+            ClearBackground(RAYWHITE);
+
+        
+            BeginMode2D(camera);
+
+                std::vector<Blob*> onScreen;
+                world.tree.query(onScreen, camera.target,(Vector2){(float)screenWidth,(float)screenHeight});
+                for(auto* blob:onScreen)
+                {
+                    blob->show();
+                }
+                
+                // world.tree.traverse([](Blob* blob)
+                // {
+                //     blob->show();
+                // });
+                // // We only draw a white full-screen rectangle,
+                // frame is generated in shader using raymarching
+            EndMode2D();
+        
+            DrawFPS(20,20);
+            DrawText(TextFormat("%f, %f",player->position.y, player->position.x),40,40,10,BLACK);
+
+
+        EndDrawing();
+        //----------------------------------------------------------------------------------
+    }
+
+    CloseWindow();                  // Close window and OpenGL context
+    //--------------------------------------------------------------------------------------
+
+    return 0;
+}
