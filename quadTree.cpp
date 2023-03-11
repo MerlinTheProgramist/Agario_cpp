@@ -88,14 +88,14 @@ void QuadTree<ItemCount>::traverse(std::function<void(Blob*)> func)
 template<std::size_t ItemCount>
 void QuadTree<ItemCount>::query(std::vector<Blob*>& out, Vector2 minV, Vector2 maxV)
 {
-  if(center.x+halfSize.x>minV.x ||
-     center.y+halfSize.y>minV.y ||
-     center.x-halfSize.x<minV.x ||
-     center.y-halfSize.y<minV.y)
+  if(center.x+halfSize.x<minV.x ||
+     center.y+halfSize.y<minV.y ||
+     center.x-halfSize.x>minV.x ||
+     center.y-halfSize.y>minV.y)
     return;
 
   if(divided)
-    for(auto* c : children) c->query(minV,maxV);
+    for(auto* c : children) c->query(out,minV,maxV);
   else
     for(auto* i:items) out.push_back(i);
 }

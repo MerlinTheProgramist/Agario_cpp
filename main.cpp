@@ -1,16 +1,9 @@
 /*******************************************************************************************
 *
-*   raylib [shaders] example - Raymarching shapes generation
-*
-*   NOTE: This example requires raylib OpenGL 3.3 for shaders support and only #version 330
-*         is currently supported. OpenGL ES 2.0 platforms are not supported at the moment.
-*
-*   Example originally created with raylib 2.0, last time updated with raylib 4.2
-*
-*   Example licensed under an unmodified zlib/libpng license, which is an OSI-certified,
-*   BSD-like license that allows static linking with closed source software
-*
-*   Copyright (c) 2018-2023 Ramon Santamaria (@raysan5)
+*   PROJECT: Agario in raylib cpp
+*   TODO: 
+*   - 
+*   
 *
 ********************************************************************************************/
 
@@ -109,8 +102,8 @@ int main(void)
 
             /*
             // Drawing camera space grid
-            const float scaledWidth = screenWidth/camera.zoom;
-            const float scaledHeight = screenHeight/camera.zoom;
+            const float scaledWidth = screenWidth*(1/camera.zoom);
+            const float scaledHeight = screenHeight*(1/camera.zoom);
             Vector2 gridOffset = (camera.target - (Vector2){scaledWidth/2.0f, scaledHeight/2.0f});
             gridOffset.y = (int)gridOffset.y%gridSpacing;
             gridOffset.x = (int)gridOffset.x%gridSpacing;
@@ -129,7 +122,7 @@ int main(void)
             BeginMode2D(camera);
 
                 std::vector<Blob*> onScreen;
-                world.tree.query(onScreen, camera.target,(Vector2){(float)screenWidth,(float)screenHeight});
+                world.tree.query(onScreen, camera.target,camera.target-(Vector2){(float)screenWidth,(float)screenHeight});
                 for(auto* blob:onScreen)
                 {
                     blob->show();
