@@ -32,7 +32,6 @@ bool QuadTree<ItemCount>::inBounds(Vector2 point)
          (point.x-center.x) > -halfSize.x &&
          (point.y-center.y) <= halfSize.y &&
          (point.y-center.y) > -halfSize.y ;
-
 }
 
 
@@ -62,6 +61,8 @@ bool QuadTree<ItemCount>::insert(Blob* item)
 
   if(divided)
   {
+  
+    
     for(auto c: children) if(c->insert(item)) return true;
     return false; // should not
   }
@@ -76,6 +77,7 @@ bool QuadTree<ItemCount>::insert(Blob* item)
 template<std::size_t ItemCount>
 void QuadTree<ItemCount>::traverse(std::function<void(Blob*)> func)
 {
+  
   if(this->divided)
     for(auto* c : children)
         c->traverse(func);
@@ -88,6 +90,7 @@ void QuadTree<ItemCount>::traverse(std::function<void(Blob*)> func)
 template<std::size_t ItemCount>
 void QuadTree<ItemCount>::query(std::vector<Blob*>& out, Vector2 minV, Vector2 maxV)
 {
+<<<<<<< HEAD
   if(center.x+halfSize.x<minV.x ||
      center.y+halfSize.y<minV.y ||
      center.x-halfSize.x>minV.x ||
@@ -96,6 +99,18 @@ void QuadTree<ItemCount>::query(std::vector<Blob*>& out, Vector2 minV, Vector2 m
 
   if(divided)
     for(auto* c : children) c->query(out,minV,maxV);
+=======
+  DrawRectangleLines(center.x-halfSize.x, center.y-halfSize.y, halfSize.x*2, halfSize.y*2, PURPLE);
+
+  if(center.x+halfSize.x<minV.x &&
+     center.y+halfSize.y<minV.y ||
+     center.x-halfSize.x>maxV.x &&
+     center.y-halfSize.y>maxV.y)
+    return;
+
+  if(divided)
+    for(auto* c : children) c->query(out, minV,maxV);
+>>>>>>> 18dc89d19c423b1cf4b989859dbae99a914ddc46
   else
     for(auto* i:items) out.push_back(i);
 }
