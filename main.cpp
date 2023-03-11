@@ -25,9 +25,9 @@
 #include <algorithm>
 
 
-#if defined(PLATFORM_DESKTOP)
+#ifdef PLATFORM_DESKTOP
     #define GLSL_VERSION            330
-#else   // PLATFORM_RPI, PLATFORM_ANDROID, PLATFORM_WEB -> Not supported at this moment
+#else   // PLATFORM_RPI, PLATFORM_ANDrOID, PLATFORM_WEB -> Not supported at this moment
     #define GLSL_VERSION            100
 #endif
 
@@ -49,6 +49,27 @@ struct World{
     }
 } world;
 
+template<int gridSpacing>
+void drawGridCamera(const Camera2D& camera, int screenWidth, int screenHeight)
+{
+    // Drawing camera space grid
+    const float scaledWidth = (float)screenWidth/camera.zoom;
+    const float scaledHeight = (float)screenHeight/camera.zoom;
+    Vector2 gridOffset = (camera.target - (Vector2){scaledWidth/2, scaledHeight/2});
+    gridOffset.y = fmod(((int)gridOffset.y),gridSpacing);
+    gridOffset.x = fmod(((int)gridOffset.x),gridSpacing);
+
+    DrawCircleV(gridOffset, 10, BLUE);
+    std::cout << gridOffset << std::endl;
+
+    float scaledSpacing = (float)gridSpacing*camera.zoom;
+    // vertical
+    for(float x=scaledWidth-gridOffset.x;x>=0;x-=scaledSpacing)
+        DrawLineEx((Vector2){x,0}, (Vector2){x, scaledHeight}, 2, Color{0,0,0,10});
+    // horizontalw 1
+    for(float y=scaledHeight-gridOffset.y;y>=0; y-=scaledSpacing)
+        DrawLineEx((Vector2){0,y}, (Vector2){scaledWidth, y}, 2, Color{0,0,0,10});
+}
 
 //------------------------------------------------------------------------------------
 // Program main entry point
@@ -57,7 +78,6 @@ int main(void)
 {
     // Initialization
     //--------------------------------------------------------------------------------------
-    const int gridSpacing = 200;
 
 
     Camera2D camera{Vector2{0,0},{0,0},0,1};
@@ -87,8 +107,10 @@ int main(void)
         
         // Update
         //----------------------------------------------------------------------------------
+
+        const Vector2 halfRes = (Vector2){screenWidth/2.0f, screenHeight/2.0f};
         
-        Vector2 movDir = GetMousePosition() - (Vector2){screenWidth/2.0f, screenHeight/2.0f};
+        Vector2 movDir = GetMousePosition() - halfRes;
         float movDist = Vector2Length(movDir);
 
         player->moveDir((movDist>50)?(movDir/movDist):(Vector2){0,0});
@@ -107,39 +129,24 @@ int main(void)
         //----------------------------------------------------------------------------------
         BeginDrawing();
 
-            /*
-            // Drawing camera space grid
-            const float scaledWidth = screenWidth/camera.zoom;
-            const float scaledHeight = screenHeight/camera.zoom;
-            Vector2 gridOffset = (camera.target - (Vector2){scaledWidth/2.0f, scaledHeight/2.0f});
-            gridOffset.y = (int)gridOffset.y%gridSpacing;
-            gridOffset.x = (int)gridOffset.x%gridSpacing;
-
-            // vertical
-            for(float x=gridOffset.x;x<scaledWidth;x+=gridSpacing*camera.zoom)
-                DrawLineEx((Vector2){scaledWidth-x,0}, (Vector2){scaledWidth-x, scaledHeight}, 2, Color{0,0,0,10});
-            // horizontalw 
-            for(float y=gridOffset.y;y<scaledHeight; y+=gridSpacing*camera.zoom)
-                DrawLineEx((Vector2){0,scaledHeight-y}, (Vector2){scaledWidth, scaledHeight-y}, 2, Color{0,0,0,10});
-            */
-
+            drawGridCamera<100>(camera, screenWidth, screenHeight);
             ClearBackground(RAYWHITE);
-
-        
             BeginMode2D(camera);
 
                 std::vector<Blob*> onScreen;
-                world.tree.query(onScreen, camera.target,(Vector2){(float)screenWidth,(float)screenHeight});
+                world.tree.query(onScreen, camera.target-halfRes/camera.zoom, camera.target+halfRes/camera.zoom);
                 for(auto* blob:onScreen)
                 {
                     blob->show();
+                    // std::cout << blob->radius << std::endl;
                 }
+                std::cout << "Color: " <<onScreen.size() << std::endl;
                 
                 // world.tree.traverse([](Blob* blob)
                 // {
                 //     blob->show();
                 // });
-                // // We only draw a white full-screen rectangle,
+                // We only draw a white full-screen rectangle,
                 // frame is generated in shader using raymarching
             EndMode2D();
         
