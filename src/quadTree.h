@@ -6,7 +6,7 @@
 #include <functional>
 #include <memory>
 #include <raylib.h>
-// #include <RaylibOpOverloads.hpp>
+#include <RaylibOpOverloads.hpp>
 
 enum BlobStatus{MOVED,NONMOVED};
 

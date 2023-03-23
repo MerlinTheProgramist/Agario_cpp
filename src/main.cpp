@@ -11,11 +11,11 @@
 
 #include "raylib.h"
 #include <raymath.h>
-// #include <RaylibOpOverloads.hpp>
+#include <RaylibOpOverloads.hpp>
 #include <random>                // random blob positions
 
-#define PLATFORM_WEB 
-// #define PLATFORM_DESKTOP
+// #define PLATFORM_WEB 
+#define PLATFORM_DESKTOP
 
 #ifdef PLATFORM_DESKTOP
     #define GLSL_VERSION            330
@@ -30,8 +30,11 @@
 
 // Variable initialization
 struct World{
-    static const int width{5000};
-    static const int height{5000};
+    static const int width{500000};
+    static const int height{500000};
+
+    static const int halfWidth = width/2.0f;
+    static const int halfHeight = height/2.0f;
     
     std::random_device r;
     std::default_random_engine el{(r())};
@@ -67,6 +70,9 @@ struct World{
 Camera2D camera{Vector2{0,0},{0,0},0,1};
 Blob* player;
 
+
+// Shader mainShader = LoadShader(0,"../../src/shaders/blobing.frag");
+// auto shaderBlobsLoc = GetShaderLocationAttrib(mainShader, "blobs");
 
 template<int gridSpacing>
 static void drawGridCamera(const Camera2D& camera, int screenWidth, int screenHeight)
@@ -121,22 +127,26 @@ static void UpdateDrawFrame()
     //     if(player->eats(*b))
     //     b->position=(Vector2){(float)(rand()%(world.width)-world.width/2.0f),(float)(rand()%world.height)-world.height/2.0f};
     // });
-
+    
     // Draw
     //----------------------------------------------------------------------------------
     BeginDrawing();
-
+        
         drawGridCamera<100>(camera, screenWidth, screenHeight);
+
+        std::vector<Vector3> seenBlobs;
 
         ClearBackground(RAYWHITE);
         BeginMode2D(camera);
 
-            // int seen = 0;
+            int seen = 0;
             world.tree.query(camera.target, camera.target+res/camera.zoom, [&](Blob* blob)
             {
                 blob->show();
-            
+
+                seenBlobs.push_back(Vector3{blob->position.x, blob->position.y, blob->radius});                
                 // ++seen;
+
                 if(player->eats(*blob))
                 {
                     blob->position=world.randomPos();
@@ -151,10 +161,15 @@ static void UpdateDrawFrame()
             },world.tree);
             // std::cout << "Seen Blobs: " <<seen << std::endl;
 
-            DrawCircleV(camera.target,10, PURPLE);
+            // DrawCircleV(camera.target,10, PURPLE);
             // DrawCircleV(camera.target+halfRes,10, RED);
-
         EndMode2D();
+
+        // SetShaderValueV(mainShader, shaderBlobsLoc,seenBlobs.data(),SHADER_UNIFORM_VEC3,seenBlobs.size());
+        
+        // BeginShaderMode(mainShader);
+        //     DrawRectangle(0,0,screenWidth,screenHeight,WHITE);    
+        // EndShaderMode();
 
         DrawFPS(20,20);
         DrawText(TextFormat("%f, %f",player->position.y, player->position.x),40,40,10,BLACK);
@@ -163,7 +178,7 @@ static void UpdateDrawFrame()
     EndDrawing();
     //----------------------------------------------------------------------------------
 
-    world.tree.cleanup();
+    // world.tree.cleanup();
 }
 
 //------------------------------------------------------------------------------------
@@ -179,7 +194,9 @@ int main(void)
     player = new Blob({0,0}, 64, RED);
     world.insertBlob(player);
 
-    for(int i=0;i<1'000;i++)
+    
+    
+    for(int i=0;i<1'000'000;i++)
         world.randomBlob();
 
     #ifdef PLATFORM_WEB
