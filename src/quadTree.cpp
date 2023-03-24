@@ -1,8 +1,8 @@
-#pragma once
+// #pragma once
 
-#include "blob.h"
 #include "quadTree.h"
-#include "FreeList.h"
+#include "blob.h"
+// #include "FreeList.h"
 
 #include <algorithm>
 #include <functional>

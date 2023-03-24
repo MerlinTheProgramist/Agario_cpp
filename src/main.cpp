@@ -6,8 +6,8 @@
 *
 ********************************************************************************************/
 
+#include "quadLeafs.cpp"
 #include "blob.h"
-#include "quadTree.h"
 
 #include "raylib.h"
 #include <raymath.h>
@@ -36,26 +36,21 @@ struct World{
     static const int halfWidth = width/2.0f;
     static const int halfHeight = height/2.0f;
     
-    std::random_device r;
+    std::random_device r{};
     std::default_random_engine el{(r())};
     std::uniform_real_distribution<float> randomVertical{-height/2.0f, height/2.0f};
     std::uniform_real_distribution<float> randomHorizontal{-width/2.0f, width/2.0f};
     Vector2 randomPos(){return {randomHorizontal(el),randomVertical(el)};}
     
-    QuadTree<5> tree = QuadTree<5>(nullptr, {0,0}, {(float)width,(float)height}, 10);
+    LeafTree tree{width, 10};
 
-    World()
-    {
-        
-    }
+    World(){}
 
     void randomBlob()
     {
          tree.insert(new Blob(randomPos(),20.0,GREEN));
     }
 
-    
-    
     void insertBlob(Blob* blob)
     {
         tree.insert(blob);
@@ -140,7 +135,8 @@ static void UpdateDrawFrame()
         BeginMode2D(camera);
 
             int seen = 0;
-            world.tree.query(camera.target, camera.target+res/camera.zoom, [&](Blob* blob)
+            world.tree.query(Rectangle{camera.target.x,camera.target.y,(res/camera.zoom).x,(res/camera.zoom).y}, 
+            [&](Blob* blob)
             {
                 blob->show();
 
@@ -158,7 +154,7 @@ static void UpdateDrawFrame()
                 }
             
                 return BlobStatus::NONMOVED;
-            },world.tree);
+            });
             // std::cout << "Seen Blobs: " <<seen << std::endl;
 
             // DrawCircleV(camera.target,10, PURPLE);

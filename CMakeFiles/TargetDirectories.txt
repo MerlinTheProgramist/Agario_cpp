@@ -1,0 +1,3 @@
+/home/merlin/Projets/Projects/cpp/Agario/CMakeFiles/agario.dir
+/home/merlin/Projets/Projects/cpp/Agario/CMakeFiles/edit_cache.dir
+/home/merlin/Projets/Projects/cpp/Agario/CMakeFiles/rebuild_cache.dir

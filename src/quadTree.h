@@ -19,7 +19,7 @@ class QuadTree
   private:
   bool divided = false;
   QuadTree<ItemCount>* parent;
-  std::array<std::unique_ptr<QuadTree<ItemCount>>,4> children = {nullptr} ;
+  std::array<std::unique_ptr<QuadTree>,4> children;
   std::vector<Blob*> items;
   Vector2 center;
   Vector2 halfSize;
@@ -47,4 +47,4 @@ class QuadTree
    // address blobs that moved, and adjuct the quadTree acordingly
    void cleanup();
 };
-#include "quadTree.cpp"
+// #include "quadTree.cpp"

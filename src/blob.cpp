@@ -1,8 +1,7 @@
 #include "blob.h"
-#include "quadTree.h"
 
 #include <cmath>
-#include "raylib.h"
+#include <raylib.h>
 #include <raymath.h>
 #include <RaylibOpOverloads.hpp>
 

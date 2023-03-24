@@ -1,14 +1,17 @@
+#pragma once
+
 #include <vector>
 
 /// Provides an indexed free list with constant-time removals from anywhere
 /// in the list without invalidating indices. T must be trivially constructible 
 /// and destructible.
-template <class T>
+template <typename T>
 class FreeList
 {
 public:
     /// Creates a new free list.
     FreeList();
+
 
     /// Inserts an element to the free list and returns an index to it.
     int insert(const T& element);
