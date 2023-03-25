@@ -6,7 +6,7 @@
 *
 ********************************************************************************************/
 
-#include "quadLeafs.cpp"
+#include "quadLeafs.h"
 #include "blob.h"
 
 #include "raylib.h"
@@ -30,8 +30,8 @@
 
 // Variable initialization
 struct World{
-    static const int width{500000};
-    static const int height{500000};
+    static const int width{5000};
+    static const int height{5000};
 
     static const int halfWidth = width/2.0f;
     static const int halfHeight = height/2.0f;
@@ -135,13 +135,13 @@ static void UpdateDrawFrame()
         BeginMode2D(camera);
 
             int seen = 0;
-            world.tree.query(Rectangle{camera.target.x,camera.target.y,(res/camera.zoom).x,(res/camera.zoom).y}, 
+            world.tree.query(Rectangle{camera.target.x,camera.target.y,res.x/camera.zoom,res.y/camera.zoom}, 
             [&](Blob* blob)
             {
                 blob->show();
 
                 seenBlobs.push_back(Vector3{blob->position.x, blob->position.y, blob->radius});                
-                // ++seen;
+                ++seen;
 
                 if(player->eats(*blob))
                 {
@@ -155,7 +155,7 @@ static void UpdateDrawFrame()
             
                 return BlobStatus::NONMOVED;
             });
-            // std::cout << "Seen Blobs: " <<seen << std::endl;
+            std::cout << "Seen Blobs: " <<seen << std::endl;
 
             // DrawCircleV(camera.target,10, PURPLE);
             // DrawCircleV(camera.target+halfRes,10, RED);
