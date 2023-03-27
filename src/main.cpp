@@ -107,8 +107,8 @@ static void UpdateDrawFrame()
 
     player->moveDir(
         (movDist>=player->radius*player->radius*camera.zoom)?(Vector2Normalize(movDir)):(Vector2){0,0},
-        world.width/2,
-        world.height/2
+        world.width,
+        world.height
     );
 
     //-----------------------------------------------------------------
@@ -138,6 +138,7 @@ static void UpdateDrawFrame()
             world.tree.query(Rectangle{camera.target.x,camera.target.y,res.x/camera.zoom,res.y/camera.zoom}, 
             [&](Blob* blob)
             {
+                std::cout << "show blob" << std::endl;
                 blob->show();
 
                 seenBlobs.push_back(Vector3{blob->position.x, blob->position.y, blob->radius});                
@@ -192,7 +193,7 @@ int main(void)
 
     
     
-    for(int i=0;i<1'000'000;i++)
+    for(int i=0;i<10;i++)
         world.randomBlob();
 
     #ifdef PLATFORM_WEB

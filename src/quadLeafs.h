@@ -12,6 +12,9 @@
 #include <vector>
 #include <forward_list>
 
+#include <cassert>
+// #include <boost/variant.hpp>
+
 enum BlobStatus{MOVED, NONMOVED};
 
 struct QuadRect
@@ -35,15 +38,20 @@ struct QuadRect
 
 struct Leaf;
 
+template<size_t MaxElements=3>
 struct ElementLeaf
 {
-    std::vector<Blob*> elements;
+    unsigned count:2; 
+    std::array<Blob*,MaxElements> elements;
 
-    ElementLeaf(std::vector<Blob*> elements={})
-      :elements(elements){}
-    bool isFull(){return elements.size()==4;}
-    bool isEmpty(){return elements.size()==0;}
-    inline void push(Blob* item){elements.push_back(item);}
+    ElementLeaf(std::array<Blob*,MaxElements> elements={})
+      :count(0){}
+    bool isFull(){return count==MaxElements;}
+    bool isEmpty(){return count==0;}
+    void deleteAt(int i);
+    inline void push(Blob* item){
+      elements[count++] = item;
+    }
     // ~ElementLeaf(){}
 };
 
@@ -54,6 +62,7 @@ struct QuadLeaf
     QuadLeaf();
     bool isEmpty();
     void clear();
+    ~QuadLeaf();
 };
 
 struct Leaf
@@ -62,26 +71,43 @@ struct Leaf
   union
   {
     QuadLeaf quad;
-    ElementLeaf element;
+    ElementLeaf<> element;
   };
   Leaf(LeafType type):type(type){}
   
-  static Leaf* createElLeaf(std::vector<Blob*>& els)
-  {
-    auto leaf = new Leaf(ELEMENT);
-    leaf->element = {els};
-    return leaf;
-  }
+  // static Leaf* createElLeaf(std::vector<Blob*>& els)
+  // {
+  //   auto leaf = new Leaf(ELEMENT);
+  //   leaf->element = {els};
+  //   return leaf;
+  // }
 
   ~Leaf()
   {
-    if(type!=QUAD) return;
-    for(auto&& leaf : quad.leafs)
+    if(type==QUAD)
     {
-      delete leaf;
-    }
+      for(auto&& leaf : quad.leafs)
+      {
+        delete leaf;
+      }
+    }    
   }
 };
+
+template<size_t MaxElements>
+void ElementLeaf<MaxElements>::deleteAt(int el)
+{
+  // assert(i>=MaxElements);
+  if(el>=MaxElements) return; 
+  
+  count--;
+  if(el==MaxElements) // last element, don't need to shift
+    return;
+  
+  // shift array
+  for(int i=el;i<MaxElements-1;i++)
+    elements[i] = elements[i+1];
+}
 
 QuadLeaf::QuadLeaf()
 {
@@ -118,13 +144,13 @@ private:
   const QuadRect myRect;
 
   bool inBounds(const QuadRect& rect, const Vector2 pos);
-  void queryLeaf(Rectangle rect, std::function<void(Blob*)> func, Leaf* leaf, QuadRect currRect);
+  void queryLeaf(Rectangle rect, std::function<BlobStatus(Blob*)> func, Leaf* leaf, QuadRect currRect);
 public:
   LeafTree(unsigned int size, unsigned int maxDepth);
   bool insert(Blob* item);
   void traverse(Rectangle& queryRect, std::function<void(Blob*)> func);
 
-  void query(Rectangle rect, std::function<void(Blob*)> func);
+  void query(Rectangle rect, std::function<BlobStatus(Blob*)> func);
   void cleanup();
 };
 
@@ -159,10 +185,10 @@ inline int getQuater(Vector2 point, QuadRect currRect)
 
 bool LeafTree::inBounds(const QuadRect& rect, const Vector2 point)
 {
-  return (point.x-rect.halfSize) <= rect.center.x && 
-         (point.x-rect.halfSize) > -rect.center.x &&
-         (point.y-rect.halfSize) <= rect.center.y &&
-         (point.y-rect.halfSize) > -rect.center.y ;
+  return point.x <= rect.center.x+rect.halfSize && 
+         point.x >  rect.center.x-rect.halfSize &&
+         point.y <= rect.center.y+rect.halfSize &&
+         point.y >  rect.center.y-rect.halfSize ;
 }
 bool LeafTree::insert(Blob* item)
 {
@@ -213,8 +239,8 @@ bool LeafTree::insert(Blob* item)
       }break;
       case Leaf::EMPTY:                                                         // if EMPTY
         currLeaf->type = Leaf::ELEMENT;                                         // change to ELEMENT
-        currLeaf->element.elements.clear();                                  
-        currLeaf->element.elements.push_back(item);                             // insert
+        // currLeaf->element.elements.clear();                                
+        currLeaf->element.push(item);                                           // insert
         return true; 
     }
   }
@@ -227,36 +253,45 @@ void LeafTree::traverse(Rectangle& queryRect, std::function<void(Blob*)> func)
   
 }
 
-void LeafTree::queryLeaf(Rectangle rect, std::function<void(Blob*)> func, Leaf* leaf, QuadRect currRect)
+void LeafTree::queryLeaf(const Rectangle queryRect, std::function<BlobStatus(Blob*)> func, Leaf* leaf, const QuadRect currRect)
 {  
   DrawRectangleLines(currRect.center.x-currRect.halfSize, currRect.center.y-currRect.halfSize, currRect.halfSize*2, currRect.halfSize*2, PURPLE);
-  
+  std::cout << "Rect:" << std::endl;
   if(leaf->type==Leaf::EMPTY) return;
-
   // if not insersects
-  if(currRect.center.x+currRect.halfSize<rect.x ||
-     currRect.center.y+currRect.halfSize<rect.y ||
-     currRect.center.x-currRect.halfSize>rect.x + rect.width ||
-     currRect.center.y-currRect.halfSize>rect.y + rect.height)
+  std::cout << "NON-EMPTY" << std::endl;
+  if(currRect.center.x+currRect.halfSize<queryRect.x ||
+     currRect.center.y+currRect.halfSize<queryRect.y ||
+     currRect.center.x-currRect.halfSize>queryRect.x + queryRect.width ||
+     currRect.center.y-currRect.halfSize>queryRect.y + queryRect.height)
     return;
 
   if(leaf->type==Leaf::QUAD)
   {
+    std::cout << "QUAD" << std::endl;
     for(int i=0;i<4;i++)
     {
       QuadRect localRect = currRect;
       localRect.sub(i);
-      queryLeaf(rect, func, leaf->quad.leafs[i], localRect);
+      queryLeaf(queryRect, func, leaf->quad.leafs[i], localRect);
     }
   }
   else if(leaf->type==Leaf::ELEMENT)
   {
-    for(auto&& blob : leaf->element.elements)
-      func(blob);
+    std::cout << "ELEMENT" << std::endl;
+    for(int i=0;i<leaf->element.count;i++)
+    {
+      if(func(leaf->element.elements[i])==MOVED)
+      {
+        if(insert(leaf->element.elements[i]))
+          leaf->element.deleteAt(i);
+      }
+      
+    }
   }
 }
 
-void LeafTree::query(Rectangle rect, std::function<void(Blob*)> func)
+void LeafTree::query(Rectangle rect, std::function<BlobStatus(Blob*)> func)
 {
   queryLeaf(rect,func, master, myRect);
 }
@@ -278,7 +313,6 @@ void LeafTree::cleanup()
       {
         ++empty; 
         child->type=Leaf::EMPTY;
-        // child->
       }
       else if(child->type==Leaf::QUAD)
       {
@@ -289,7 +323,9 @@ void LeafTree::cleanup()
     // if QUAD was empty
     if(empty==4)
     {
-      leaf->type = Leaf::EMPTY; 
+      for(auto&& child: leaf->quad.leafs) delete child;
+      leaf->type = Leaf::EMPTY;
+      
     }
 
   }

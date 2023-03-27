@@ -1,10 +1,6 @@
 # ninja log v5
-7	2898	1679654334184935200	CMakeFiles/agario.dir/src/quadTree.cpp.o	2eddedcb0cb3d445
-15	692	1679649625683491400	CMakeFiles/agario.dir/src/blob.cpp.o	5b3fa824e7c873a
-7	5303	1679661678775379100	CMakeFiles/agario.dir/src/main.cpp.o	aa09446e345dd072
-8	3009	1679653885939519200	CMakeFiles/agario.dir/src/quadLeafs.cpp.o	f72b751b264519bf
-5304	5556	1679661679026831000	agario	47e523b7a8ce204a
-2	306	1679760242939425400	CMakeFiles/agario.dir/src/blob.cpp.o	faaa4cb6c4875777
 2	430	1679760243064392300	CMakeFiles/agario.dir/src/quadTree.cpp.o	8bd8a06c29b08084
-2	569	1679760247891299200	CMakeFiles/agario.dir/src/main.cpp.o	918f89a60957a81b
-569	615	1679760247936986700	agario	47e523b7a8ce204a
+2	350	1679861835510546200	CMakeFiles/agario.dir/src/blob.cpp.o	3876672653dde910
+2	608	1679862073266507900	CMakeFiles/agario.dir/src/main.cpp.o	bae6b86b789e43cf
+8	3009	1679653885939519200	CMakeFiles/agario.dir/src/quadLeafs.cpp.o	f72b751b264519bf
+608	657	1679862073314992600	agario	518eb02ea8d3b586
