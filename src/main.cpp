@@ -7,6 +7,8 @@
 ********************************************************************************************/
 
 #include "quadLeafs.h"
+#include "quadLeafs.cpp"
+
 #include "blob.h"
 
 #include "raylib.h"
