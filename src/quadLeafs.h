@@ -6,14 +6,17 @@
 #include <raylib.h>
 #include <RaylibOpOverloads.hpp>
 #include <array>
+#include <utility>
 #include <vector>
 #include <forward_list>
-#include <bitset>
+#include <list>
 
 #include <cassert>
 // #include <boost/variant.hpp>
 
 // enum ItemStatus{MOVED, NONMOVED};
+
+
 
 struct QuadRect
 {
@@ -40,48 +43,55 @@ struct QuadRect
   }
 };
 
+// ------------------------------------------------------
+// 
+//                    LEAFS TYPES  
+//
+// ------------------------------------------------------
+
+template<typename DATA_TYPE> struct Leaf;
+
 template<typename T>
 class LeafItem
 {
 private:
   Vector2 position;
   float halfSize;
-  std::bitset<2> mod_bitset;
-
 public:  
+  bool destroyed, moved;
   T data;
+  void reset(){destroyed=false;moved=false;}
+  
   Vector2 pos() const {return position;};
-  LeafItem(Vector2 pos, T data):position(pos), data(data){}
-  void destroy()
-  {
-    mod_bitset.set(1);
-  }
+  LeafItem(Vector2 pos, T data):position(pos), data(data){reset();}
+  void destroy(){destroyed=true;}
+  void move(Vector2 new_pos){position=new_pos; moved=true;}
 };
 
-struct Leaf;
 
-template<size_t MaxElements=4>
+template<typename DATA_TYPE, size_t MaxElements=4>
 struct ElementLeaf
 {
-    // unsigned count:2; 
+    unsigned count:2; 
     // std::array<int,MaxElements> element_ids;
-    std::vector<int> element_ids;
+    std::vector<typename std::list<LeafItem<DATA_TYPE>>::iterator> element_ids;
 
     ElementLeaf():element_ids({})/*count(0)*/{}
     size_t size() const {return element_ids.size();}
     bool isFull() const {return element_ids.size()==MaxElements;}
     bool isEmpty() const {return element_ids.size()==0;}
     void deleteAt(int i);
-    inline void push(int item_id){
+    inline void push(typename std::list<LeafItem<DATA_TYPE>>::iterator item_id){
       element_ids.push_back(item_id);
       // element_ids[count++] = item_id;
     }
     // ~ElementLeaf(){}
 };
 
+template<typename DATA_TYPE>
 struct QuadLeaf
 {
-    std::array<Leaf*,4> leafs;
+    std::array<Leaf<DATA_TYPE>*,4> leafs;
     
     QuadLeaf();
     bool isEmpty();
@@ -89,13 +99,14 @@ struct QuadLeaf
     ~QuadLeaf();
 };
 
+template<typename DATA_TYPE>
 struct Leaf
 {
   enum LeafType {EMPTY, ELEMENT, QUAD} type;
   union
   {
-    struct QuadLeaf quad;
-    struct ElementLeaf<> element;
+    struct QuadLeaf<DATA_TYPE> quad;
+    struct ElementLeaf<DATA_TYPE> element;
   };
   Leaf(LeafType type):type(type){}
 
@@ -110,9 +121,9 @@ struct Leaf
     }
 
     if(new_type==ELEMENT)
-      new (&element) ElementLeaf<>();
+      new (&element) ElementLeaf<DATA_TYPE>();
     if(new_type==QUAD)
-      new (&quad) QuadLeaf(); 
+      new (&quad) QuadLeaf<DATA_TYPE>(); 
       // quad.QuadLeaf();
     type=new_type;
   }
@@ -136,8 +147,8 @@ struct Leaf
   }
 };
 
-template<size_t MaxElements>
-void ElementLeaf<MaxElements>::deleteAt(int el)
+template<typename DATA_TYPE, size_t MaxElements>
+void ElementLeaf<DATA_TYPE, MaxElements>::deleteAt(int el)
 {
   element_ids.erase(element_ids.begin()+el);
   // if(el>=MaxElements) return; 
@@ -151,29 +162,43 @@ void ElementLeaf<MaxElements>::deleteAt(int el)
   //   element_ids[i] = element_ids[i+1];
 }
 
+template<typename DATA_TYPE>
+struct QuadTreeItemLocation
+{
+  typename std::list<LeafItem<DATA_TYPE>>* container;
+  typename std::list<LeafItem<DATA_TYPE>>::iterator iterator;
+};
+
 template<typename T>
 class LeafTree
 {
+friend Leaf<T>;
+friend ElementLeaf<T>;
+friend QuadLeaf<T>;
+
 using Item = LeafItem<T>;
+using QuadTreeContainer = std::list<Item>;
+using ItemIterator = typename QuadTreeContainer::iterator;
+
 
 private:
   // FreeList<Blob> elements;
   // FreeList<ElementLeaf> elementLeafs;
-  std::vector<Item> items;
+  QuadTreeContainer items;
 
-  Leaf* master;
+  Leaf<T>* master;
 
   const QuadRect myRect;
   const unsigned int maxDepth;
 
   bool inBounds(const QuadRect& rect, const Vector2 pos);
-  void queryLeaf(const Rectangle rect, const std::function<void(Item&)>& func, const Leaf* leaf, const QuadRect currRect);
-  bool reInsert(const int insert_id);
+  void queryLeaf(const Rectangle rect, const std::function<void(Item&)>& func, const Leaf<T>* leaf, const QuadRect currRect);
+  QuadTreeItemLocation<T> reInsert(const typename QuadTreeContainer::iterator insert_it);
   int getQuater(const Vector2 point, const QuadRect currRect);
-  void subdivide(Leaf* leaf, const QuadRect leafRect);
+  void subdivide(Leaf<T>* leaf, const QuadRect leafRect);
 public:
   LeafTree(unsigned int size, unsigned int maxDepth);
-  void insert(T data, Vector2 pos);
+  QuadTreeItemLocation<T> insert(T data, Vector2 pos);
   void traverse(Rectangle& queryRect, std::function<void(Item&)>& func);
 
   void query(Rectangle rect, std::function<void(Item&)> func);
