@@ -8,6 +8,7 @@
 #include <array>
 #include <vector>
 #include <forward_list>
+#include <bitset>
 
 #include <cassert>
 // #include <boost/variant.hpp>
@@ -22,13 +23,13 @@ struct QuadRect
   void sub(int quarter)
   {
     halfSize/=2;
-    if(quarter==1) 
+    if(quarter==0) 
       center += Vector2{-halfSize, -halfSize};
+    else if(quarter==1)
+      center += Vector2{-halfSize, halfSize};
     else if(quarter==2)
       center += Vector2{halfSize, -halfSize};
     else if(quarter==3)
-      center += Vector2{-halfSize, halfSize};
-    else
       center += Vector2{halfSize, halfSize};
   }
   inline QuadRect get_sub(int quarter) const 
@@ -40,29 +41,40 @@ struct QuadRect
 };
 
 template<typename T>
-struct LeafItem
+class LeafItem
 {
-  Vector2 pos;
+private:
+  Vector2 position;
   float halfSize;
-  T data;
+  std::bitset<2> mod_bitset;
 
-  LeafItem(Vector2 pos, T data):pos(pos), data(data){}
+public:  
+  T data;
+  Vector2 pos() const {return position;};
+  LeafItem(Vector2 pos, T data):position(pos), data(data){}
+  void destroy()
+  {
+    mod_bitset.set(1);
+  }
 };
 
 struct Leaf;
 
-template<size_t MaxElements=3>
+template<size_t MaxElements=4>
 struct ElementLeaf
 {
-    unsigned count:2; 
-    std::array<int,MaxElements> element_ids;
+    // unsigned count:2; 
+    // std::array<int,MaxElements> element_ids;
+    std::vector<int> element_ids;
 
-    ElementLeaf():count(0){}
-    bool isFull(){return count==MaxElements;}
-    bool isEmpty(){return count==0;}
+    ElementLeaf():element_ids({})/*count(0)*/{}
+    size_t size() const {return element_ids.size();}
+    bool isFull() const {return element_ids.size()==MaxElements;}
+    bool isEmpty() const {return element_ids.size()==0;}
     void deleteAt(int i);
     inline void push(int item_id){
-      element_ids[count++] = item_id;
+      element_ids.push_back(item_id);
+      // element_ids[count++] = item_id;
     }
     // ~ElementLeaf(){}
 };
@@ -79,24 +91,30 @@ struct QuadLeaf
 
 struct Leaf
 {
-  enum LeafType {QUAD, ELEMENT, EMPTY} type;
+  enum LeafType {EMPTY, ELEMENT, QUAD} type;
   union
   {
-    QuadLeaf quad;
-    ElementLeaf<> element;
+    struct QuadLeaf quad;
+    struct ElementLeaf<> element;
   };
   Leaf(LeafType type):type(type){}
 
   void switchType(LeafType new_type)
   {
+    
+    if(type == new_type) return;
+    
     if(type==QUAD)
     {
       quad.clear();
     }
 
-    type=new_type;
     if(new_type==ELEMENT)
-      element.count = 0;
+      new (&element) ElementLeaf<>();
+    if(new_type==QUAD)
+      new (&quad) QuadLeaf(); 
+      // quad.QuadLeaf();
+    type=new_type;
   }
   
   // static Leaf* createElLeaf(std::vector<Blob*>& els)
@@ -110,7 +128,7 @@ struct Leaf
   {
     if(type==QUAD)
     {
-      for(auto&& leaf : quad.leafs)
+      for(auto&& leaf:quad.leafs)
       {
         delete leaf;
       }
@@ -121,16 +139,16 @@ struct Leaf
 template<size_t MaxElements>
 void ElementLeaf<MaxElements>::deleteAt(int el)
 {
-  // assert(i>=MaxElements);
-  if(el>=MaxElements) return; 
+  element_ids.erase(element_ids.begin()+el);
+  // if(el>=MaxElements) return; 
   
-  count--;
-  if(el==MaxElements) // last element, don't need to shift
-    return;
+  // count--;
+  // if(el==MaxElements) // last element, don't need to shift
+  //   return;
   
-  // shift array
-  for(int i=el;i<MaxElements-1;i++)
-    element_ids[i] = element_ids[i+1];
+  // // shift array
+  // for(int i=el;i<MaxElements-1;i++)
+  //   element_ids[i] = element_ids[i+1];
 }
 
 template<typename T>
@@ -149,16 +167,18 @@ private:
   const unsigned int maxDepth;
 
   bool inBounds(const QuadRect& rect, const Vector2 pos);
-  void queryLeaf(Rectangle rect, std::function<void(Item&)> func, Leaf* leaf, QuadRect currRect);
-  bool reInsert(int insert_id);
-  int getQuater(Vector2 point, QuadRect currRect);
+  void queryLeaf(const Rectangle rect, const std::function<void(Item&)>& func, const Leaf* leaf, const QuadRect currRect);
+  bool reInsert(const int insert_id);
+  int getQuater(const Vector2 point, const QuadRect currRect);
+  void subdivide(Leaf* leaf, const QuadRect leafRect);
 public:
   LeafTree(unsigned int size, unsigned int maxDepth);
   void insert(T data, Vector2 pos);
-  void traverse(Rectangle& queryRect, std::function<void(Item&)> func);
+  void traverse(Rectangle& queryRect, std::function<void(Item&)>& func);
 
   void query(Rectangle rect, std::function<void(Item&)> func);
   void cleanup();
+  int count(){return items.size();}
 };
 
 #include "quadLeafs.cpp"

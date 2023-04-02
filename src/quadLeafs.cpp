@@ -2,10 +2,17 @@
 #include "quadLeafs.h"
 #include <raylib.h>
 
-QuadLeaf::QuadLeaf()
+QuadLeaf::QuadLeaf():leafs({new Leaf(Leaf::EMPTY),new Leaf(Leaf::EMPTY),new Leaf(Leaf::EMPTY),new Leaf(Leaf::EMPTY)})
 {
-  for(int i=0;i<4;i++)
-    leafs[i] = new Leaf(Leaf::EMPTY);
+  // for(int i=0;i<4;i++)
+  //   leafs[i] = new Leaf(Leaf::EMPTY);
+}
+
+QuadLeaf::~QuadLeaf()
+{
+  for (auto&& leaf : leafs) {
+    delete leaf;
+  }
 }
 
 bool QuadLeaf::isEmpty()
@@ -19,13 +26,24 @@ bool QuadLeaf::isEmpty()
 }
 void QuadLeaf::clear()
 {
-  delete leafs[0];
-  delete leafs[1];
-  delete leafs[2];
-  delete leafs[3];
+  delete this->leafs[0];
+  delete this->leafs[1];
+  delete this->leafs[2];
+  delete this->leafs[3];
 }
 
-
+template<typename T>
+void LeafTree<T>::subdivide(Leaf* leaf,const QuadRect leafRect){
+  auto indices_copy = leaf->element.element_ids;
+  leaf->switchType(Leaf::QUAD);                                        // Change type of the final leaf to QUAD
+ for(int item_id:indices_copy)                                        // for each Blob in current Leaf
+  {    
+    auto item_pos = items[item_id].pos();
+    Leaf* quarter = leaf->quad.leafs[getQuater(item_pos, leafRect)];   // get quarter for each element in the new quadLeaf
+    quarter->switchType(Leaf::ELEMENT);                                // Ensure leaf has ELEMENT type
+    quarter->element.push(item_id);                                    // insert element to the quad
+  }
+}
 
 template<typename T>
 LeafTree<T>::LeafTree(unsigned int size, unsigned int maxDepth)
@@ -35,7 +53,7 @@ LeafTree<T>::LeafTree(unsigned int size, unsigned int maxDepth)
 }
 
 template<typename T>
-inline int LeafTree<T>::getQuater(Vector2 point, QuadRect currRect)
+inline int LeafTree<T>::getQuater(const Vector2 point, const QuadRect currRect)
 {
   if(point.x<currRect.center.x)
   {
@@ -82,7 +100,7 @@ void LeafTree<T>::insert(T data, Vector2 insert_pos)
 template<typename T>
 bool LeafTree<T>::reInsert(int insert_id)
 {
-  auto insert_pos = items[insert_id].pos;
+  auto insert_pos = items[insert_id].pos();
   
   if(!inBounds(myRect,insert_pos)) return false;
 //  ·---·---·
@@ -96,45 +114,32 @@ bool LeafTree<T>::reInsert(int insert_id)
   {
     switch(currLeaf->type)
     {
-      case Leaf::QUAD: {// QUAD ON LEAVES : traverse down(getQuarter and next leaf)
-        auto quarter = getQuater(insert_pos,currRect);
-        
-        currLeaf = currLeaf->quad.leafs[quarter];                               // 
-        currRect.sub(quarter);                                                  // get new subdivided size of next leaf
-        
-      }break;
       case Leaf::ELEMENT:{ 
           // ELEMENT LEAF : insert or subdivide
           // if not full : insert
-          if(depth==maxDepth || !currLeaf->element.isFull())                    
+          if(depth ==maxDepth || !currLeaf->element.isFull())                    
           {
             currLeaf->element.push(insert_id);
             return true;
           }
         
           // if full : subdivide
-          auto quad = new QuadLeaf();                                           // Create new QuadLeaf to be after inserted
-          for(int item_id:currLeaf->element.element_ids)                        // for each Blob in current Leaf
-          {    
-            LeafItem<T>& item = items[item_id];
-            auto&& quarter = quad->leafs[getQuater(item.pos, currRect)];        // get quarter for each element in the new quadLeaf
-
-            quarter->switchType(Leaf::ELEMENT);                                 // Ensure leaf has ELEMENT type
-            quarter->element.push(item_id);                                     // insert element to the quad
-          }
-          currLeaf->switchType(Leaf::QUAD);                                          // Change type of the final leaf to QUAD
-          currLeaf->quad = *quad;                                               // change leaf data to QuadLeaf
-        
-          auto quarter = getQuater(insert_pos, currRect);                       // Get quarter of the main inserted item
+          subdivide(currLeaf,currRect);
+          int quarter = getQuater(insert_pos, currRect);                       // Get quarter of the main inserted item
           currLeaf = currLeaf->quad.leafs[quarter];                             // set the new currLeaf to traverse
-          currRect.sub(quarter);                                                // subdivide rect
-            
+          currRect.sub(quarter);                                                // subdivide rect            
       }break;
-      case Leaf::EMPTY:                                                         // if EMPTY
+      case Leaf::QUAD: {// QUAD ON LEAVES : traverse down(getQuarter and next leaf)
+        int quarter = getQuater(insert_pos,currRect);
+        currLeaf = currLeaf->quad.leafs[quarter];                               // 
+        currRect.sub(quarter);                                                  // get new subdivided size of next leaf
+        
+      }break;
+      case Leaf::EMPTY:{                                                        // if EMPTY
         currLeaf->switchType(Leaf::ELEMENT);                                    // change to ELEMENT
-        // currLeaf->element.elements.clear();                                
         currLeaf->element.push(insert_id);                                      // insert
         return true; 
+      }
     }
   }
   return false;
@@ -142,15 +147,16 @@ bool LeafTree<T>::reInsert(int insert_id)
 
 
 template<typename T>
-void LeafTree<T>::traverse(Rectangle& queryRect, std::function<void(Item&)> func)
+void LeafTree<T>::traverse(Rectangle& queryRect, std::function<void(Item&)>& func)
 {
   
 }
 
 template<typename T>
-void LeafTree<T>::queryLeaf(const Rectangle queryRect, std::function<void(Item&)> func, Leaf* leaf, const QuadRect currRect)
+void LeafTree<T>::queryLeaf
+(const Rectangle queryRect, const std::function<void(Item&)>& func, const Leaf* leaf, const QuadRect currRect)
 {  
-  DrawRectangleLines(currRect.center.x-currRect.halfSize, currRect.center.y-currRect.halfSize, currRect.halfSize*2, currRect.halfSize*2, PURPLE);
+  DrawRectangleLinesEx({currRect.center.x-currRect.halfSize, currRect.center.y-currRect.halfSize, currRect.halfSize*2, currRect.halfSize*2}, 1, PURPLE);
   // std::cout << "Rect:" << std::endl;
   if(leaf->type==Leaf::EMPTY) return;
   // if not insersects
@@ -163,8 +169,7 @@ void LeafTree<T>::queryLeaf(const Rectangle queryRect, std::function<void(Item&)
 
   if(leaf->type==Leaf::QUAD)
   {
-    // std::cout << "QUAD" << std::endl;
-    for(int i=0;i<4;i++)
+    for(int i=0;i<4;i++)// for each Quad sub-leaf
     {
       queryLeaf(queryRect, func, leaf->quad.leafs[i], currRect.get_sub(i));
     }
@@ -172,7 +177,7 @@ void LeafTree<T>::queryLeaf(const Rectangle queryRect, std::function<void(Item&)
   else if(leaf->type==Leaf::ELEMENT)
   {
     // std::cout << "ELEMENT" << std::endl;
-    for(int i=0;i<leaf->element.count;i++)
+    for(size_t i=0;i<(leaf->element.size());i++)
     {
       func(items[leaf->element.element_ids[i]]);
       /*
@@ -189,6 +194,8 @@ void LeafTree<T>::queryLeaf(const Rectangle queryRect, std::function<void(Item&)
 template<typename T>
 void LeafTree<T>::query(Rectangle rect, std::function<void(Item&)> func)
 {
+  // std::cout<<"master node is of type: "<<(master->type)<< std::endl;
+  
   queryLeaf(rect,func, master, myRect);
 }
 
