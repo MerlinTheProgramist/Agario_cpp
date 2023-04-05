@@ -6,19 +6,19 @@
 #include <RaylibOpOverloads.hpp>
 
 
-Blob::Blob(Vector2 pos, float rad, Color color, Vector2 vel):position(pos), radius(rad), color(color), vel(vel)
+Blob::Blob(float rad, Color color, Vector2 vel): radius(rad), color(color), vel(vel)
 {
   moveSpeed = radius/10;
 }
 
-void Blob::show()
+void Blob::show(Vector2 this_pos)
 {
-  DrawCircleV(position, radius, color);
+  DrawCircleV(this_pos, radius, color);
 }
 
-bool Blob::eats(const Blob& other)
+bool Blob::eats(const Blob& other, const Vector2 this_pos, const Vector2 other_pos)
 {
-  if(other.radius < this->radius*0.9 && Vector2DistanceSqr(this->position,other.position) < std::pow(radius,2))
+  if(other.radius < this->radius*0.9 && Vector2DistanceSqr(this_pos,other_pos) < std::pow(radius,2))
   {
     this->radius = sqrt(radius*radius+other.radius*other.radius);
     return true;
@@ -26,14 +26,15 @@ bool Blob::eats(const Blob& other)
   return false;
 }
 
-void Blob::moveDir(const Vector2& dir, int halfWorldWidth,int halfWorldHeight)
+Vector2 Blob::moveNewPos(const Vector2& dir, const Vector2 this_pos, int halfWorldWidth,int halfWorldHeight)
 {
+  
   Vector2 newVel = dir*moveSpeed;
   vel = Vector2Lerp(vel, newVel, 0.1);
-  position += vel;
-  position = (Vector2){
-    static_cast<float>(fmax(-halfWorldWidth, fmin(halfWorldWidth, position.x))),
-    static_cast<float>(fmax(-halfWorldHeight, fmin(halfWorldHeight, position.y)))
+  auto new_position = vel;
+  new_position = (Vector2){
+    static_cast<float>(fmax(-halfWorldWidth, fmin(halfWorldWidth, this_pos.x))),
+    static_cast<float>(fmax(-halfWorldHeight, fmin(halfWorldHeight, this_pos.y)))
   };
 }
 

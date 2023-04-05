@@ -44,18 +44,18 @@ struct World{
     std::uniform_real_distribution<float> randomHorizontal{-width/2.0f, width/2.0f};
     Vector2 randomPos(){return {randomHorizontal(el),randomVertical(el)};}
     
-    LeafTree tree{width, 10};
+    LeafTree<Blob> tree{width, 10};
 
     World(){}
 
     void randomBlob()
     {
-         tree.insert(new Blob(randomPos(),20.0,GREEN));
+         tree.insert(Blob(20.0,GREEN), randomPos());
     }
 
-    void insertBlob(Blob* blob)
+    LeafItem<Blob>& insertBlob(Blob blob, Vector2 pos)
     {
-        tree.insert(blob);
+        return *tree.insert(blob, pos);
     }
 
     void debugDraw()
@@ -65,7 +65,7 @@ struct World{
 } world;
 
 Camera2D camera{Vector2{0,0},{0,0},0,1};
-Blob* player;
+LeafItem<Blob>* player;
 
 
 // Shader mainShader = LoadShader(0,"../../src/shaders/blobing.frag");
@@ -107,8 +107,9 @@ static void UpdateDrawFrame()
     Vector2 movDir = GetMousePosition() - res/2.0;
     float movDist = Vector2LengthSqr(movDir);
 
-    player->moveDir(
-        (movDist>=player->radius*player->radius*camera.zoom)?(Vector2Normalize(movDir)):(Vector2){0,0},
+    player->data.moveNewPos(
+        (movDist>=player->data.radius*player->data.radius*camera.zoom)?(Vector2Normalize(movDir)):(Vector2){0,0},
+        player->pos(),
         world.width,
         world.height
     );
@@ -116,9 +117,9 @@ static void UpdateDrawFrame()
     //-----------------------------------------------------------------
 
     // Camera Adjustments based on player size and position
-    const float newZoom = 64 / player->radius;
+    const float newZoom = 64 / player->data.radius;
     camera.zoom = Lerp(camera.zoom, newZoom, 0.1);
-    camera.target = player->position - (Vector2){screenWidth/2.0f,screenHeight/2.0f}*(1/camera.zoom);
+    camera.target = player->pos() - (Vector2){screenWidth/2.0f,screenHeight/2.0f}*(1/camera.zoom);
 
     // world.tree.traverse([&](Blob* b){
     //     if(player->eats(*b))
@@ -138,25 +139,25 @@ static void UpdateDrawFrame()
 
             int seen = 0;
             world.tree.query(Rectangle{camera.target.x,camera.target.y,res.x/camera.zoom,res.y/camera.zoom}, 
-            [&](Blob* blob)
+            [&](LeafItem<Blob>& item)
             {
+                Blob& blob = item.data;
                 std::cout << "show blob" << std::endl;
-                blob->show();
+                blob.show(item.pos());
 
-                seenBlobs.push_back(Vector3{blob->position.x, blob->position.y, blob->radius});                
+                seenBlobs.push_back(Vector3{item.pos().x, item.pos().y, blob.radius});                
                 ++seen;
 
-                if(player->eats(*blob))
+                if(player->data.eats(blob,player->pos(),item.pos()))
                 {
-                    blob->position=world.randomPos();
-                    return BlobStatus::MOVED;
+                    item.moveTo(world.randomPos());
+                    return;
                 }
-                else if(player==blob)
+                else // if(player==&item) // item is the player
                 {
-                    return BlobStatus::MOVED;
+                    // return;
                 }
             
-                return BlobStatus::NONMOVED;
             });
             std::cout << "Seen Blobs: " <<seen << std::endl;
 
@@ -171,7 +172,7 @@ static void UpdateDrawFrame()
         // EndShaderMode();
 
         DrawFPS(20,20);
-        DrawText(TextFormat("%f, %f",player->position.y, player->position.x),40,40,10,BLACK);
+        DrawText(TextFormat("%f, %f",player->pos().y, player->pos().x),40,40,10,BLACK);
 
 
     EndDrawing();
@@ -190,10 +191,7 @@ int main(void)
     SetConfigFlags(FLAG_WINDOW_RESIZABLE);
     InitWindow(800, 650, "Mgario by Merlin");
 
-    player = new Blob({0,0}, 64, RED);
-    world.insertBlob(player);
-
-    
+    player = &world.insertBlob(Blob(64, RED),{0,0});
     
     for(int i=0;i<10;i++)
         world.randomBlob();

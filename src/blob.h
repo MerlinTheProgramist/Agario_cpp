@@ -10,13 +10,13 @@ class Blob
 
   public:
    float radius{20};
-   Vector2 position{0,0};
+   // Vector2 position{0,0};
    float moveSpeed{0};
-   Blob(Vector2 pos, float rad, Color color, Vector2 vel={0,0});
-   void show();
-   bool eats(const Blob& other);
+   Blob(float rad, Color color, Vector2 vel={0,0});
+   void show(Vector2 this_pos);
+   bool eats(const Blob& other, const Vector2 this_pos, const Vector2 other_pos);
  
-   void moveDir(const Vector2& dir, int halfWorldWidth,int halfWorldHeight);
+   Vector2 moveNewPos(const Vector2& dir, const Vector2 this_pos, int halfWorldWidth,int halfWorldHeight);
    bool fitsInRect(Rectangle);
  
 };

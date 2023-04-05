@@ -1,3 +1,4 @@
+#pragma once
 
 #include "quadLeafs.h"
 #include <raylib.h>
@@ -86,15 +87,16 @@ bool LeafTree<T>::inBounds(const QuadRect& rect, const Vector2 point)
 }
 
 template<typename T>
-void LeafTree<T>::insert(T data, Vector2 insert_pos)
+LeafItem<T>* LeafTree<T>::insert(T data, Vector2 insert_pos)
 {
   items.push_back(Item(insert_pos,data));
   auto insert_id = items.size()-1;
 
-  if(reInsert(insert_id)) return;
+  if(reInsert(insert_id)) return items[insert_id];
 
   std::cerr << "FAILED INSERTING BLOB" << std::endl;
   items.pop_back();
+  return nullptr;
 }
 
 template<typename T>

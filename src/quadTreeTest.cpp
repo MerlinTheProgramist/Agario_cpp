@@ -9,7 +9,7 @@ constexpr auto windowSize = 1000;
 
 struct DataField
 {
-  int r{2};
+  int r{1};
   Color color{GREEN};
 };
 

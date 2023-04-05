@@ -1,5 +1,4 @@
 #pragma once
-
 // #include "FreeList.h"
 
 #include <functional>
@@ -46,16 +45,23 @@ class LeafItem
 private:
   Vector2 position;
   float halfSize;
-  std::bitset<2> mod_bitset;
-
+  bool moved, destroyed;
 public:  
   T data;
   Vector2 pos() const {return position;};
   LeafItem(Vector2 pos, T data):position(pos), data(data){}
   void destroy()
   {
-    mod_bitset.set(1);
+    destroyed = true;
   }
+  void moveTo(Vector2 new_pos)
+  {
+    moved = true;
+    position = new_pos;
+  }
+  void reset(){moved=false;destroyed=false;}
+
+  // bool operator==(LeafItem &other) { return &other.data == &this->data; }
 };
 
 struct Leaf;
@@ -173,7 +179,7 @@ private:
   void subdivide(Leaf* leaf, const QuadRect leafRect);
 public:
   LeafTree(unsigned int size, unsigned int maxDepth);
-  void insert(T data, Vector2 pos);
+  LeafItem<T>* insert(T data, Vector2 pos);
   void traverse(Rectangle& queryRect, std::function<void(Item&)>& func);
 
   void query(Rectangle rect, std::function<void(Item&)> func);
@@ -181,4 +187,4 @@ public:
   int count(){return items.size();}
 };
 
-#include "quadLeafs.cpp"
+// #include "quadLeafs.cpp"
