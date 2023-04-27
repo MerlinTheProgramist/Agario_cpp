@@ -1,6 +1,7 @@
 #include <raylib.h>
 #include <RaylibOpOverloads.hpp>
 
+#include <cassert>
 #include <functional>
 #include <array>
 #include <list>
@@ -39,13 +40,14 @@ private:
         case 2: return {center+Vector2{-newSize, +newSize}, newSize};
         case 3: return {center+Vector2{+newSize, +newSize}, newSize};
       }
+      assert(quad<=3 && quad>=0 && "quad not in range 0-3");
       std::cerr << "quad id was not in range <0,3>" << std::endl;
       return {0,0,0};
     }
 
-    bool fullyContains(Element& el)
+    bool fullyContains(const Element& el)
     {
-      Vector2 to = (el-center);
+      Vector2 to = (el.pos-center);
       return (to.x+el.r<halfSize && to.x-el.r > halfSize &&
          to.y+el.r<halfSize && to.y-el.r > halfSize);
     }
@@ -107,7 +109,7 @@ private:
       return;
     
     for(auto el : tree->elements)
-      process(el);
+      process(*el);
 
     for(int i=0;i<4;i++)
       query(queryRect, process, tree->children[i], qrect.getSub(i));
@@ -118,26 +120,27 @@ public:
   using ElementPtr = typename std::list<Element>::iterator;
   
   QuadTree(unsigned size, unsigned height):
-    rootSize(size),maxHeight(height),rootRect(),root({})
+    rootSize(size),maxHeight(height),rootRect(),root(new qtree())
   {
     subdiv(root, height);
   }
   
   ElementPtr insert(T data, Vector2 pos, unsigned r)
   {
-    auto element_it = element_list.push_back(Element(data, pos, r));
-    
+    element_list.push_back(Element(data, pos, r));
+    auto element_it = std::prev(element_list.end());
+      
     qtree* curr = root;
     QuadRect currRect = rootRect;
     for(int i=0;i<maxHeight;i++)
     {
       
-      if(currRect.fullyContains()){ // if element is fully in side curr
+      if(currRect.fullyContains(*element_it)){ // if element is fully in side curr
         curr->elements.push_back(element_it);
         return element_it;
       }
       
-      auto sub = getSub(curr, pos);
+      auto sub = getSub(currRect, pos);
       curr = root->children[sub];
       currRect = currRect.getSub(sub);
     }

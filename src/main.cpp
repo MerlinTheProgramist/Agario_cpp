@@ -193,7 +193,11 @@ int main(void)
     player = world.insertBlob(Blob(64, RED),{0,0}, 64);
     
     for(int i=0;i<10;i++)
+    {
+        
         world.randomBlob();
+        std::cout << "random blob nr."<< i << std::endl;
+    }
 
     #ifdef PLATFORM_WEB
       emscripten_set_main_loop(UpdateDrawFrame, 60, 1);
